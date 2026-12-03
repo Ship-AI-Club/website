@@ -259,7 +259,7 @@ function frameWidth(scene, width) {
   return (scene === "voyage" || scene === "slipway" || scene === "launch") && width < 600 ? 760 : 1200;
 }
 
-export default function Scene({ scene, mode = "bars", cell, band = false, alt, className = "" }) {
+export default function Scene({ scene, mode = "bars", cell, band = false, invert = false, alt, className = "" }) {
   const ref = useRef(null);
   const [cw, ch] = cell ?? (mode === "ascii" ? [8, 14] : [6, 4]);
 
@@ -286,7 +286,7 @@ export default function Scene({ scene, mode = "bars", cell, band = false, alt, c
       ctx.fillStyle = getComputedStyle(canvas).color;
       const k = frameWidth(scene, W) / W;
       const H = Hc * k;
-      const flip = NIGHT_SCENES.has(scene) && !band && currentMode() === "dark";
+      const flip = NIGHT_SCENES.has(scene) && (invert || (!band && currentMode() === "dark"));
       if (mode === "ascii") {
         ctx.font = `12px ${getComputedStyle(canvas).fontFamily}`;
         ctx.textBaseline = "top";
@@ -339,7 +339,7 @@ export default function Scene({ scene, mode = "bars", cell, band = false, alt, c
       io.disconnect();
       unsubscribe();
     };
-  }, [scene, mode, band, cw, ch]);
+  }, [scene, mode, band, invert, cw, ch]);
 
   return (
     <canvas

@@ -12,9 +12,9 @@ export const NAV_LINKS = [
   { href: "/about", label: "About" },
 ];
 
-export default function SiteHeader({ current, account }) {
+export default function SiteHeader({ current, account, className = "" }) {
   return (
-    <header className="nav">
+    <header className={`nav ${className}`.trim()}>
       <Lockup />
       <nav aria-label="Main">
         {NAV_LINKS.map((link) => (

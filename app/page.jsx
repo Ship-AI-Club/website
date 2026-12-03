@@ -2,6 +2,8 @@ import SiteHeader from "../components/site-header";
 import { siDiscord } from "simple-icons";
 import SiteFooter from "../components/site-footer";
 import Scene from "../components/scene";
+import { HeroWinterAtmosphere, SlipwayLanterns } from "../components/hero-winter";
+import { WINTER_HERO_ENABLED } from "../lib/winter-hero";
 import { getUpcomingEvents } from "../lib/meetup";
 import { JsonLd } from "../components/article";
 import { PROGRAMS } from "../lib/programs";
@@ -99,67 +101,84 @@ export default async function Page() {
     ? { href: fwRegister, label: `Register for ${FW.name}` }
     : { href: MEETUP, label: "RSVP on Meetup", external: true };
 
+  const winterHero = WINTER_HERO_ENABLED;
+
   return (
     <>
       <JsonLd data={ORG_SCHEMA} />
       {events.length > 0 && <JsonLd data={eventsSchema(events)} />}
-      <SiteHeader current="/" />
+      <SiteHeader current="/" className={winterHero ? "nav-winter" : ""} />
 
       <main id="top">
-        <section className="hero home-hero" aria-labelledby="hero-title">
-          <h1 className="hero-h1" id="hero-title">
-            <span className="sr-only">Ship AI: </span>
-            Practical AI, <span className="key">Built Together</span>
-          </h1>
-          <p className="hero-lede">
-            Hands-on workshops in Phoenix for turning AI tools into real business results.
-            Build your project with expert guidance, sharpen your taste, and leave with work you can use.
-          </p>
-          <div className="cta-row home-pair">
-            <a className="btn btn-solid" href={primary.href} target={primary.external ? "_blank" : undefined} rel={primary.external ? "noreferrer" : undefined}>{primary.label}</a>
-            <a className="btn btn-ghost" href={STUDIO_WORKSHOPS}>Explore workshops</a>
-          </div>
-          <p className="home-facts">Free events&nbsp;· Free programs&nbsp;· Paid workshops from ${lowestPrice.toLocaleString("en-US")}&nbsp;· In person, in Phoenix</p>
-
-          <div className="stage dboard-stage">
-            <Scene scene="slipway" alt="Dithered night scene: a hull on the slipway with scaffolding around it and two builders at work. We build together." />
-          </div>
-          <aside id="events" className="window dboard" aria-label="Next event">
-            <div className="window-bar"><b>Next event</b><span>{fwOpen ? "Registration open" : "On Meetup"}</span></div>
-            {fwOpen ? (
-              <div className="dboard-row">
-                <p className="dboard-date"><b>{FW.datesShort.replace(/, \d{4}$/, "")}</b><span>{new Date(FW.startISO).getFullYear()}&nbsp;· {FW.venue}</span></p>
-                <div className="dboard-main">
-                  <h2>{FW.name}: build an AI company by Sunday</h2>
-                  <p className="meta">{[FW.cost, FW.teams, "No application"].join("\u00a0· ")}</p>
-                </div>
-                <p className="dboard-count"><b>{fwDays}</b><span>{fwDays === 1 ? "day to kickoff" : "days to kickoff"}</span></p>
-                <div className="dboard-act">
-                  <a className="btn btn-solid" href={fwRegister}>Register free</a>
-                  <a className="link" href={FW.path}>See the weekend</a>
-                </div>
-              </div>
-            ) : (
-              <div className="dboard-row dboard-row-quiet">
-                <div className="dboard-main">
-                  <h2>{nextEvent ? nextEvent.title : "New sessions post every few weeks"}</h2>
-                  <p className="meta">{nextEvent ? nextEvent.place : "Free and open to all, in Phoenix"}</p>
-                </div>
-                <div className="dboard-act">
-                  <a className="btn btn-solid" href={nextEvent ? nextEvent.url : MEETUP} target="_blank" rel="noreferrer">RSVP on Meetup</a>
-                </div>
-              </div>
-            )}
-            <p className="dboard-foot">
-              {fwOpen && nextEvent ? (
-                <span>Also coming up: <a href={nextEvent.url} target="_blank" rel="noreferrer">{nextEvent.title}</a></span>
-              ) : (
-                <span>New sessions post every few weeks</span>
-              )}
-              <a href={MEETUP} target="_blank" rel="noreferrer">Full calendar</a>
+        <div className={winterHero ? "home-winter-shell" : undefined}>
+          {winterHero && (
+            <>
+              <div className="home-winter-backdrop" aria-hidden="true" />
+              <HeroWinterAtmosphere />
+            </>
+          )}
+          <section className="hero home-hero" aria-labelledby="hero-title">
+            <h1 className="hero-h1" id="hero-title">
+              <span className="sr-only">Ship AI: </span>
+              Practical AI, <span className="key">Built Together</span>
+            </h1>
+            <p className="hero-lede">
+              Hands-on workshops in Phoenix for turning AI tools into real business results.
+              Build your project with expert guidance, sharpen your taste, and leave with work you can use.
             </p>
-          </aside>
-        </section>
+            <div className="cta-row home-pair">
+              <a className="btn btn-solid" href={primary.href} target={primary.external ? "_blank" : undefined} rel={primary.external ? "noreferrer" : undefined}>{primary.label}</a>
+              <a className="btn btn-ghost" href={STUDIO_WORKSHOPS}>Explore workshops</a>
+            </div>
+            <p className="home-facts">Free events&nbsp;· Free programs&nbsp;· Paid workshops from ${lowestPrice.toLocaleString("en-US")}&nbsp;· In person, in Phoenix</p>
+
+            <div className="stage dboard-stage">
+              <Scene scene="slipway" band={winterHero} invert={winterHero} alt="Dithered night scene: a hull on the slipway with scaffolding around it and two builders at work. We build together." />
+              {winterHero && <SlipwayLanterns />}
+            </div>
+            <aside id="events" className={`window dboard${winterHero ? " home-winter-dboard" : ""}`} aria-label="Next event">
+              <div className="window-bar">
+                <b>Next event</b>
+                <span className={winterHero ? "home-winter-status" : undefined}>
+                  {winterHero && <span className="home-winter-beacon" aria-hidden="true" />}
+                  <span>{fwOpen ? "Registration open" : "On Meetup"}</span>
+                </span>
+              </div>
+              {fwOpen ? (
+                <div className="dboard-row">
+                  <p className="dboard-date"><b>{FW.datesShort.replace(/, \d{4}$/, "")}</b><span>{new Date(FW.startISO).getFullYear()}&nbsp;· {FW.venue}</span></p>
+                  <div className="dboard-main">
+                    <h2>{FW.name}: build an AI company by Sunday</h2>
+                    <p className="meta">{[FW.cost, FW.teams, "No application"].join("\u00a0· ")}</p>
+                  </div>
+                  <p className="dboard-count"><b>{fwDays}</b><span>{fwDays === 1 ? "day to kickoff" : "days to kickoff"}</span></p>
+                  <div className="dboard-act">
+                    <a className="btn btn-solid" href={fwRegister}>Register free</a>
+                    <a className="link" href={FW.path}>See the weekend</a>
+                  </div>
+                </div>
+              ) : (
+                <div className="dboard-row dboard-row-quiet">
+                  <div className="dboard-main">
+                    <h2>{nextEvent ? nextEvent.title : "New sessions post every few weeks"}</h2>
+                    <p className="meta">{nextEvent ? nextEvent.place : "Free and open to all, in Phoenix"}</p>
+                  </div>
+                  <div className="dboard-act">
+                    <a className="btn btn-solid" href={nextEvent ? nextEvent.url : MEETUP} target="_blank" rel="noreferrer">RSVP on Meetup</a>
+                  </div>
+                </div>
+              )}
+              <p className="dboard-foot">
+                {fwOpen && nextEvent ? (
+                  <span>Also coming up: <a href={nextEvent.url} target="_blank" rel="noreferrer">{nextEvent.title}</a></span>
+                ) : (
+                  <span>New sessions post every few weeks</span>
+                )}
+                <a href={MEETUP} target="_blank" rel="noreferrer">Full calendar</a>
+              </p>
+            </aside>
+          </section>
+        </div>
 
         <section id="ways" className="section home-first" aria-labelledby="ways-title">
           <div className="section-head">

@@ -36,7 +36,7 @@ const RSVP_LINK = FW.rsvpUrl ? { href: RSVP, target: "_blank", rel: "noopener no
 const RSVP_LABEL = FW.rsvpUrl ? "RSVP on Luma" : "Register your team";
 const ROLE_REQUEST = "/login?next=/dashboard/requests";
 const nextOf = (pick) => TALKS.filter((t) => pick(t) && talkScheduled(t) && !talkEnded(t)).sort((a, b) => a.startISO.localeCompare(b.startISO))[0]?.slug;
-const PRIZE = FW.prizePool ? `$${FW.prizePool.toLocaleString("en-US")} in prizes` : "cash prizes";
+const PRIZE = "judges' awards + crowd favorite";
 
 const MISSING = [
   ["A deadline", "Submissions close Sunday at noon"],
@@ -150,7 +150,7 @@ export default async function Page() {
           name={`${FW.name} · Arizona AI hackathon`}
           title="Build an AI company."
           keyPhrase="Ship it by Sunday."
-          lede="One weekend in Phoenix to build an AI company, then pitch it to judges, employers and investors. Free for teams of 1–4."
+          lede="One weekend in Phoenix to build an AI company — or automate a real small business workflow — with expert mentors on the floor, then pitch for judges' awards and Crowd Favorite. Free for teams of 1–4."
         />
 
         {/* One board, and it reads the date: the RSVP before the weekend,
@@ -187,7 +187,7 @@ export default async function Page() {
           id="why"
           title="You've had the idea"
           keyPhrase="for months."
-          lede="AI made building it cheap. What's missing is a deadline, a team and a room that expects you to ship. Founder Weekend gives you all three, and puts the people who hire and invest in the front row."
+          lede="AI made building it cheap. Whether you're a founder sitting on an idea or a small business owner automating manual work to protect margin and save time, what's missing is a deadline, a team and a room that expects you to ship."
         >
           {FW.whyVideo
             ? <video className="ev-video" src={FW.whyVideo} poster={FW.whyPoster || undefined} controls playsInline preload="metadata" />
@@ -202,7 +202,7 @@ export default async function Page() {
           id="judging"
           title="Six criteria."
           keyPhrase="Scored 1 to 10."
-          lede="Judges score what your company is by Sunday, not what it could be. Pitches run five minutes, and going over costs points."
+          lede="Judges score what you shipped by Sunday across six criteria, and everyone in the room votes on the Crowd Favorite team. Pitches run five minutes, and going over costs points."
         >
           <RuledRows items={FW_CRITERIA.map((criterion) => [criterion.name, criterion.parts.join(" · ")])} />
         </EventSection>

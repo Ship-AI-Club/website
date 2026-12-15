@@ -677,17 +677,20 @@
   .wm-talk .wd-calls td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; font-size: 12px; padding: 0; overflow-wrap: anywhere; }
 }
 
-.wm-talk .wd-about.has-cohost .wd-about-body { grid-template-rows: auto 1fr auto; gap: 1.4cqw; }
-.wm-talk .wd-about-cohost { display: flex; align-items: center; gap: 1.4cqw; padding: 1cqw 1.4cqw; background: var(--surface); border: 1px solid var(--hairline); border-left: 3px solid var(--accent); }
-.wm-talk .wd-about-cohost img { width: 5.6cqw; height: 5.6cqw; object-fit: cover; object-position: center 20%; flex: none; display: block; }
-.wm-talk .wd-about-cohost > div { display: grid; gap: .2cqw; min-width: 0; }
-.wm-talk .wd-about-cohost .ms-kicker { color: var(--accent); font: 1cqw/1.2 var(--sap-font-mono); letter-spacing: .06em; }
-.wm-talk .wd-about-cohost strong { font: 400 2cqw/1.1 var(--sap-font-display); color: var(--ink); letter-spacing: -.02em; }
-.wm-talk .wd-about-cohost p { margin: 0; font-size: 1.25cqw; color: var(--dim); }
+.wm-talk .wd-about.has-people { grid-template-columns: 44cqw minmax(0, 1fr); gap: 2.6cqw; }
+.wm-talk .wd-about-people { display: grid; grid-template-columns: 1fr 1fr; gap: 1.8cqw; align-items: stretch; }
+.wm-talk .wd-about-people .wd-about-person img { object-position: center 18%; }
+.wm-talk .wd-about-people .wd-about-person strong { font-size: 2cqw; }
+.wm-talk .wd-about.has-people .wd-about-body { grid-template-rows: 1fr; }
+.wm-talk .wd-about.has-people .wd-about-orgs { grid-template-columns: 1fr 1fr; gap: 1.4cqw; align-content: stretch; }
+.wm-talk .wd-about.has-people .wd-about-orgs > div.is-lit { grid-column: 1 / -1; background: var(--surface); border: 1px solid var(--hairline); border-top: 3px solid var(--accent); }
+.wm-talk .wd-about.has-people .wd-about-orgs h4 { font-size: 2.2cqw; }
+.wm-talk .wd-about.has-people .wd-about-orgs p { font-size: 1.3cqw; }
 @media (max-width: 900px) {
-  .wm-talk .wd-about-cohost { gap: 12px; padding: 12px 14px; }
-  .wm-talk .wd-about-cohost img { width: 56px; height: 56px; }
-  .wm-talk .wd-about-cohost .ms-kicker { font-size: 11px; }
-  .wm-talk .wd-about-cohost strong { font-size: 20px; }
-  .wm-talk .wd-about-cohost p { font-size: 14px; }
+  .wm-talk .wd-about.has-people { grid-template-columns: 1fr; gap: 18px; }
+  .wm-talk .wd-about-people { grid-template-columns: 1fr; gap: 12px; }
+  .wm-talk .wd-about-people .wd-about-person strong { font-size: 22px; }
+  .wm-talk .wd-about.has-people .wd-about-orgs { grid-template-columns: 1fr; }
+  .wm-talk .wd-about.has-people .wd-about-orgs h4 { font-size: 22px; }
+  .wm-talk .wd-about.has-people .wd-about-orgs p { font-size: 15px; }
 }

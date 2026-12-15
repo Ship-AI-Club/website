@@ -555,3 +555,95 @@
   .wm-talk .wd-logo-mono { font-size: 1.4cqw; }
   .wm-talk .wd-logos li b { font-size: 1.85cqw; }
 }
+
+.wm-talk .wm-cue { display: inline-flex; align-items: center; gap: .7cqw; margin: 0; padding: .7cqw 1.2cqw; background: var(--accent); color: var(--bg); font: 600 1.45cqw/1 var(--sap-font-body); white-space: nowrap; }
+.wm-talk .wm-cue::before { content: ""; width: .8cqw; height: .8cqw; background: currentColor; }
+.wm-talk .wm-cue.is-you { background: none; color: var(--fix); box-shadow: inset 0 0 0 2px var(--fix); }
+.wm-talk .wm-tone-bonus .wm-cue { color: var(--sap-band-bg); }
+
+.wm-talk .wm-live .wd-demo { background: var(--sap-band-bg); border: 0; }
+.wm-talk .wm-live .wd-demo-bar { color: var(--sap-band-text-muted); border-color: var(--sap-band-rule); }
+.wm-talk .wm-live .wd-demo-bar i b { background: var(--sap-band-rule); }
+.wm-talk .wm-live .wd-demo-body p, .wm-talk .wm-live .wd-demo-body p.is-claude span { color: var(--sap-band-text); }
+.wm-talk .wm-live .wd-demo-body p.is-you span, .wm-talk .wm-live .wd-demo-body p b { color: var(--sap-band-text-muted); }
+.wm-talk .wm-live .wd-demo-body p.is-claude b, .wm-talk .wm-live .wd-demo-body p.is-out { color: var(--sap-mint); }
+.wm-talk .wm-live.wm-tone-bonus .wd-demo { background: var(--sap-band-bg-raised); }
+
+.wm-talk .wm-rail-tip { background: var(--surface); border-top: 3px solid var(--accent); padding: 1.6cqw 1.8cqw 2cqw; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.6cqw), calc(100% - 1.6cqw) 100%, 0 100%); }
+.wm-talk .wm-rail-k { display: block; font: 1.3cqw/1.2 var(--sap-font-mono); color: var(--accent); }
+.wm-talk .wm-rail-tip strong { display: block; margin-top: .8cqw; font: 400 2.15cqw/1.18 var(--sap-font-display); letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
+.wm-talk .wm-rail-doc ol { list-style: none; margin: .7cqw 0 0; padding: 0; }
+.wm-talk .wm-rail-doc li { display: grid; grid-template-columns: 1.6cqw minmax(0, 1fr); gap: .8cqw; align-items: center; padding: .48cqw 0; border-top: 1px solid var(--hairline); font-size: 1.45cqw; line-height: 1.2; color: var(--dim); }
+.wm-talk .wm-rail-doc li::before { content: ""; width: 1.1cqw; height: 1.1cqw; box-shadow: inset 0 0 0 1.5px var(--wire); }
+.wm-talk .wm-rail-doc li.is-done::before { background: var(--accent); box-shadow: none; }
+.wm-talk .wm-rail-doc li.is-now { color: var(--ink); font-weight: 700; }
+.wm-talk .wm-rail-doc li.is-now::before { box-shadow: inset 0 0 0 .35cqw var(--accent); }
+.wm-talk .wm-tone-bonus .wm-rail-tip { background: var(--sap-band-bg-raised); }
+.wm-talk .wm-tone-bonus .wm-rail-doc li::before { --wire: var(--sap-band-text-muted); }
+
+@media (min-width: 901px) {
+  .wm-talk .wm-lesson.wm-live { display: grid; grid-template-columns: minmax(0, 1fr) 27cqw; grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "head head" "term rail" "prompt rail" "take take"; gap: 0 2.4cqw; }
+  .wm-talk .wm-lesson.wm-live header { grid-area: head; flex-direction: row; align-items: center; justify-content: space-between; gap: 2cqw; padding-bottom: 2.2cqw; }
+  .wm-talk .wm-lesson.wm-live header .mk-lead:empty { display: none; }
+  .wm-talk .wm-lesson.wm-live .wm-lesson-content { grid-area: term; align-items: stretch; min-height: 0; }
+  .wm-talk .wm-lesson.wm-live .wd-diagram, .wm-talk .wm-lesson.wm-live .wd-demo { width: 100%; max-width: none; height: 100%; }
+  .wm-talk .wm-lesson.wm-live .wd-demo { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+  .wm-talk .wm-lesson.wm-live .wd-demo-bar { font-size: 1.25cqw; padding: .9cqw 1.8cqw; }
+  .wm-talk .wm-lesson.wm-live .wd-demo-body { align-content: center; gap: 1.05cqw; padding: 1.4cqw 1.8cqw; min-height: 0; overflow: hidden; }
+  .wm-talk .wm-lesson.wm-live .wd-demo-body p { font-size: 1.68cqw; line-height: 1.38; grid-template-columns: 7.4cqw minmax(0, 1fr); }
+  .wm-talk .wm-lesson.wm-live .wd-demo-body p.is-out { padding-left: 8.4cqw; grid-template-columns: minmax(0, 1fr); }
+  .wm-talk .wm-lesson.wm-live .wm-prompt-inline { grid-area: prompt; width: 100%; margin: 0; padding: 1.4cqw 1.8cqw 1.5cqw; gap: 1.2cqw; border-top: 1px solid var(--sap-band-rule); }
+  .wm-talk .wm-lesson.wm-live .wm-prompt-inline > pre { display: block; order: 0; flex: 0 0 100%; max-height: none; padding: 0 0 0 2.4cqw; font-size: 1.55cqw; line-height: 1.42; overflow: hidden; }
+  .wm-talk .wm-lesson.wm-live .wm-prompt-inline > pre::before { left: 0; top: 0; }
+  .wm-talk .wm-lesson.wm-live .wm-prompt-inline .wm-prompt-actions strong { font-size: 1.3cqw; font-weight: 400; color: var(--sap-band-text-muted); }
+  .wm-talk .wm-lesson.wm-live.wm-tone-bonus .wm-prompt-inline .wm-prompt-actions strong { color: #3E5A50; }
+  .wm-talk .wm-lesson.wm-live .wm-prompt-inline .wm-full-prompt-open { font-size: 1.3cqw; }
+  .wm-talk .wm-lesson.wm-live .wm-prompt-inline .wm-prompt-actions button { font-size: 1.4cqw; padding: 1cqw 1.8cqw; }
+  .wm-talk .wm-lesson.wm-live .wm-rail { grid-area: rail; display: flex; flex-direction: column; justify-content: space-between; gap: 2cqw; min-height: 0; }
+  .wm-talk .wm-lesson.wm-live .mk-takeaway { grid-area: take; width: 100%; max-width: none; margin: 1.2cqw 0 0; border: 0; padding: 0; }
+}
+@media (max-width: 900px) {
+  .wm-talk .wm-lesson.wm-live { gap: 18px; }
+  .wm-talk .wm-live header { gap: 12px; }
+  .wm-talk .wm-live .wm-prompt-inline { margin-top: -18px; border-top: 1px solid var(--sap-band-rule); }
+  .wm-talk .wm-cue { align-self: flex-start; font-size: 14px; padding: 8px 12px; gap: 8px; }
+  .wm-talk .wm-cue::before { width: 8px; height: 8px; }
+  .wm-talk .wm-rail { display: grid; gap: 18px; }
+  .wm-talk .wm-rail-k { font-size: 13px; }
+  .wm-talk .wm-rail-tip { padding: 16px 18px 20px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
+  .wm-talk .wm-rail-tip strong { font-size: 21px; margin-top: 8px; }
+  .wm-talk .wm-rail-doc li { grid-template-columns: 14px minmax(0, 1fr); gap: 10px; font-size: 15px; padding: 7px 0; }
+  .wm-talk .wm-rail-doc li::before { width: 12px; height: 12px; }
+  .wm-talk .wm-rail-doc li.is-now::before { box-shadow: inset 0 0 0 4px var(--accent); }
+}
+
+.wm-talk .dk-slide:has(.wd-trick) .dk-frame { background: var(--sap-dither); border-color: var(--sap-dither); }
+.wm-talk .dk-slide:has(.wd-trick) .dk-chrome { color: var(--sap-bone); border-color: var(--sap-band-rule); }
+.wm-talk .wm-lesson:has(.wd-trick) h3 { color: var(--sap-bone); }
+.wm-talk .wm-lesson:has(.wd-trick) .wm-lesson-content { flex: 1; align-items: center; }
+.wm-talk .wd-trick { display: grid; gap: 3.4cqw; }
+.wm-talk .wd-trick h4 { max-width: 84cqw; margin: 0; font: 400 6cqw/1.05 var(--sap-font-display); letter-spacing: -.03em; color: var(--sap-bone); text-wrap: balance; }
+.wm-talk .wd-trick h4 em { color: inherit; }
+.wm-talk .wd-trick-type { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.4cqw; padding: 2cqw 2.2cqw; background: var(--sap-band-bg); font: 2cqw/1.45 var(--sap-font-mono); color: var(--sap-bone); }
+.wm-talk .wd-trick-type b { font-weight: 400; color: var(--sap-mint); }
+@media (max-width: 900px) {
+  .wm-talk .wd-trick { gap: 20px; }
+  .wm-talk .wd-trick h4 { font-size: 34px; max-width: none; }
+  .wm-talk .wd-trick-type { font-size: 15px; gap: 10px; padding: 16px; }
+}
+
+.wm-talk .wm-lesson:has(.wd-calls) .wm-lesson-content { flex: 1; align-items: center; }
+.wm-talk .wd-calls { width: 100%; border-collapse: collapse; }
+.wm-talk .wd-calls td { padding: 1.35cqw 0; border-top: 1px solid var(--hairline); vertical-align: baseline; }
+.wm-talk .wm-lesson:has(.wm-prompt-inline) .wd-calls td { padding: 1.05cqw 0; }
+.wm-talk .wd-calls tr:first-child td { border-top: 3px solid var(--accent); }
+.wm-talk .wd-calls td:nth-child(1) { font: 400 2.4cqw/1.15 var(--sap-font-display); letter-spacing: -.02em; color: var(--ink); }
+.wm-talk .wd-calls td:nth-child(2) { font: 1.45cqw/1.3 var(--sap-font-mono); color: var(--dim); padding-inline: 2cqw; }
+.wm-talk .wd-calls td:nth-child(3) { font: 1.9cqw/1.2 var(--sap-font-mono); color: var(--accent); text-align: right; white-space: nowrap; }
+@media (max-width: 900px) {
+  .wm-talk .wd-calls tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--hairline); }
+  .wm-talk .wd-calls td, .wm-talk .wd-calls tr:first-child td, .wm-talk .wm-lesson:has(.wm-prompt-inline) .wd-calls td { border: 0; padding: 0; }
+  .wm-talk .wd-calls td:nth-child(1) { font-size: 20px; }
+  .wm-talk .wd-calls td:nth-child(3) { font-size: 14px; }
+  .wm-talk .wd-calls td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; font-size: 12px; padding: 0; overflow-wrap: anywhere; }
+}

@@ -116,6 +116,32 @@ export default async function Page({ params }) {
         </div>
       </section>
 
+      {talk.skill && <section className="section talk-section" aria-labelledby="skill-title">
+        <div className="section-head">
+          <h2 id="skill-title">Download the <span className="key">skill.</span></h2>
+          <p className="section-lede">{talk.skill.lede}</p>
+        </div>
+        <div className="window talk-example">
+          <div className="window-bar"><b>{talk.skill.file}</b><span>Claude Code skill</span></div>
+          <div className="talk-example-body">
+            <div className="talk-example-main">
+              <h3>{talk.skill.name}</h3>
+              <p className="talk-example-pitch">{talk.skill.summary}</p>
+              <div className="cta-row home-pair" style={{ marginTop: "16px" }}>
+                <a className="btn btn-solid" href={talk.skill.href} download={talk.skill.download || "SKILL.md"}>{talk.skill.cta || "Download SKILL.md ↓"}</a>
+              </div>
+            </div>
+            <div className="talk-example-done">
+              <span>How to run it</span>
+              <ul>{talk.skill.steps.map((s) => <li key={s}>{s}</li>)}</ul>
+            </div>
+          </div>
+          <div className="talk-example-copy">
+            <WorkshopPrompt prompt={talk.skill.installCmd} label="Install in one command" destination="your terminal" />
+          </div>
+        </div>
+      </section>}
+
       {talk.example && <section className="section talk-section" aria-labelledby="example-title">
         <div className="section-head">
           <h2 id="example-title">{talk.example.heading?.[0] ?? "Tonight's"} <span className="key">{talk.example.heading?.[1] ?? "example."}</span></h2>

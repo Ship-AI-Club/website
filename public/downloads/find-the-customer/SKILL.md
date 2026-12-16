@@ -1,6 +1,6 @@
 ---
 name: find-the-customer
-description: Find a startup's first customers with Treg for under $0.50 and write the results to RESEARCH.md before building more. B2C track finds subreddits, posts by the rules, and interviews active signups (e.g. TCGPal.app). B2B track finds local businesses and their owners with the Treg People API.
+description: Find a startup's first customers with Treg for under 50 cents (USD 0.50) and write the results to RESEARCH.md before building more. B2C track finds subreddits, posts by the rules, and interviews active signups (e.g. TCGPal.app). B2B track finds local businesses and their owners with the Treg People API.
 ---
 
 # Find the Customer
@@ -16,10 +16,10 @@ Work out who the customer is, whether the pain is real, and what price works. Wr
    - `[inference]` what you think it means, and the evidence behind it
    - `[assumption]` a cost or usage guess to replace with real numbers later
 3. **Never make things up.** No invented numbers, quotes, competitors, prices, leads or interviews. Write `unknown` instead.
-4. **Treg budget: $0.50 total for the whole run.**
+4. **Treg budget: 50 cents (USD 0.50) total for the whole run.**
    - Check price and inputs with `catalog_search` / `catalog_get` before paying for a call.
-   - Tell the founder the cost before any batch or any call over `$0.01`.
-   - Set `max_cost_usd` inside the remaining budget. Report total spend after each step.
+   - Tell the founder the cost before any batch or any call over 1 cent (`USD 0.01`).
+   - Always set `max_cost_usd` inside the remaining budget (especially on routed endpoints like `treg.people.email.find`, which otherwise default higher). Report total spend after each step.
    - No Treg? Use web search, skip blocked sites, write `unknown`.
 
 ---
@@ -42,8 +42,8 @@ Write section 1 in the founder's words. Stop and wait for an OK.
 1. **Market size:** use `treg.google.serp.organic`, `treg.web.extract` and `treg.google.keywords.trends` for real numbers. Give the value, year, what it counts, and the link. Keep hard evidence apart from rough proxies.
 2. **Competitors:** find 3–5. Confirm each one on a live site or store page, never from memory. Record the link, pricing, and **App Store / Google Play IDs**. Note any that shut down. Add 3 `[inference]` lines, including the best reason a customer would *not* switch.
 3. **What people say:**
-   - **Reddit:** `scrapecreators.reddit.search.posts` (~$0.00188/call), then `crawl4ai.reddit.post.comments` (~$0.0009/call) on the best threads.
-   - **App reviews:** `litescrape.app_store.reviews` and `litescrape.google_play.reviews` (~$0.00015/call) with the store IDs above. Focus on 1–3 star reviews.
+   - **Reddit:** `scrapecreators.reddit.search.posts` (~USD 0.00188/call), then `crawl4ai.reddit.post.comments` (~USD 0.0009/call) on the best threads.
+   - **App reviews:** `litescrape.app_store.reviews` and `litescrape.google_play.reviews` (~USD 0.00015/call) with the store IDs above. Focus on 1–3 star reviews.
    - Show the founder **one raw source** before summarizing.
    - Group up to 5 pains, each with 2+ exact quotes and links, what people tried instead, and phrases worth reusing in copy.
 
@@ -57,7 +57,7 @@ Set a draft price you can afford before you ask anyone about it.
 
 1. **Competitor prices:** `treg.web.extract` on each pricing page or store listing. Record plan, price, billing (flag annual plans shown as monthly), free limit, link, date. Hidden price = `unknown`.
 2. **Pricing model:** ask how often the customer gets value. Compare a monthly plan with an allowance, credits, a free tier, and one-time purchase. Recommend one and wait.
-3. **Costs:** per user, add AI, API, hosting, and fees (Stripe `2.9% + $0.30` plus `0.7%` Billing, or App Store `15–30%`). Tag unverified inputs `[assumption]`.
+3. **Costs:** per user, add AI, API, hosting, and fees (Stripe `2.9% + 30 cents` plus `0.7%` Billing, or App Store `15–30%`). Tag unverified inputs `[assumption]`.
 4. **Margin check:** four rows: typical paid user, heavy user at the cap, heavy user with no cap, free user at the limit. Flag any paid capped row under 70% and find the highest safe monthly cap, or compare a lower cap, a cheaper model, or a higher price. Let the founder choose.
 
 ---
@@ -72,12 +72,12 @@ Run the founder's track, or both if the product has both sides (like TCGPal and 
 3. **Turn signups into interviews.** After someone signs up and actually uses it (e.g. scanned 3+ cards), send a short personal note asking for 15 minutes: what broke, what was slow, would they pay.
 4. Save the communities, rules, posts and message in section 1.
 
-### B2B: local businesses and owners, under $0.50
-1. **Local businesses:** ask for the city and category (e.g. `"trading card shop Phoenix AZ"`). Run `crawl4ai.google.serp.maps` (~$0.00023/call) for 20–30 businesses with websites.
-2. **Find the owner:** for the best 15–25, run `crawl4ai.people.search` (~$0.00095/call).
-3. **Enrich and find email:** `crawl4ai.people.enrich` and `treg.people.email.find` (~$0.00095/call each).
-4. **Verify free:** `treg.people.email.verify:free` (50 free a day). Keep only good emails.
-5. **Budget:** 25 leads × ~$0.003 + free verify ≈ $0.08–$0.25. Stop before $0.50.
+### B2B: local businesses and owners, under 50 cents (USD 0.50)
+1. **Local businesses:** ask for the city and category (e.g. `"trading card shop Phoenix AZ"`). Run `crawl4ai.google.serp.maps` (~USD 0.00023/call) for 20–30 businesses with websites.
+2. **Find the owner:** for the best 15–25, run `crawl4ai.people.search` (~USD 0.00095/call; empty misses cost nothing).
+3. **Enrich and find email:** `crawl4ai.people.enrich` (~USD 0.00095/call) and `crawl4ai.people.email.find` (~USD 0.00095/call) or `treg.people.email.find` with `max_cost_usd: 0.02`. If small local shops return no LinkedIn owner, pull their public shop contact email from their website.
+4. **Verify free:** `treg.people.email.verify:free` (50 free a day). Keep only valid emails.
+5. **Budget:** 25 leads × ~0.3 cents + free verify ≈ 8–25 cents. Stop before 50 cents (USD 0.50).
 6. Save `leads.csv` (name, title, company, city, website, LinkedIn, verified email, source), summarize in `RESEARCH.md`, and write one short personal email. No mass sends. A person sends every message.
 
 ---
@@ -157,7 +157,7 @@ Tag every claim: `[data]` (link + date), `[opinion]` (exact quote under 25 words
 | Typical | | | | | | | |
 | Heavy, at cap | | | | | | | |
 | Heavy, no cap | | | | | | | |
-| Free, at limit | | $0.00 | | | $0.00 | | - |
+| Free, at limit | | 0.00 | | | 0.00 | | - |
 
 Goal: 70%+ margin on every paid plan with a cap.
 

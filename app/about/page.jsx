@@ -5,13 +5,9 @@ import SiteHeader from "../../components/site-header";
 import { ogImage } from "../../lib/og";
 import "./about.css";
 
-/* The About page: the articles. The eight values are ruled rows, the
-   name on the left and its sentence on the right. The host follows in
-   one panel, and the page ends on its one action: see what is next. */
-
 const TITLE = "About — Ship AI";
 const DESCRIPTION =
-  "Ship AI runs hands-on AI workshops and programs in Phoenix. Expert guidance, practical projects, and a community of builders. Our values and host.";
+  "Ship AI runs hands-on AI workshops and programs in Phoenix. Learn what we value and meet the organizers, Santos Hernandez and Raj Shah.";
 
 export const metadata = {
   title: TITLE,
@@ -22,7 +18,7 @@ export const metadata = {
     description: DESCRIPTION,
     url: "https://www.shipai.club/about",
     siteName: "Ship AI",
-    images: [ogImage({ kicker: "About Ship AI", title: "What we're about.", key: "about.", tagline: "Practical AI education for Phoenix builders. Our values and our host." })],
+    images: [ogImage({ kicker: "About Ship AI", title: "What we're about.", key: "about.", tagline: "Practical AI education for Phoenix builders. Our values and our organizers." })],
   },
 };
 
@@ -64,6 +60,19 @@ const values = [
   },
 ];
 
+function OrganizerCard({ name, role, photo, children }) {
+  return (
+    <div className="host ab-host">
+      <img src={photo} alt={name} width={140} height={140} className="host-photo" />
+      <div className="host-body">
+        <h3>{name}</h3>
+        <p className="host-role">{role}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function Page() {
   return (
     <>
@@ -80,32 +89,30 @@ export default function Page() {
           <RuledRows items={values.map((value) => [value.title, value.copy])} />
         </section>
 
-        <EventSection id="host" title="Your" keyPhrase="host">
-          <div className="host ab-host">
-            <img
-              src="/santos.jpg"
-              alt="Santos Hernandez, founder and host of Ship AI"
-              width={140}
-              height={140}
-              className="host-photo"
-            />
-            <div className="host-body">
-              <h3>Santos Hernandez</h3>
-              <p className="host-role">Founder &amp; host</p>
-              <p>
-                Santos is a founder and Lead Product Engineer building agentic AI systems.
-                Before this he was the founding product hire at ZBD, taking it from $0 to
-                $12M ARR and helping secure the EU&apos;s first MiCAR approval plus money
-                transmitter licenses across 26 states and D.C. He started Ship AI so
-                Phoenix builders have a room where you show the work.
-              </p>
-              <p className="host-links">
-                <a href="https://santos.lol" target="_blank" rel="noreferrer">santos.lol</a>
-                <a href="https://x.com/5antoshernandez" target="_blank" rel="noreferrer">X</a>
-                <a href="https://github.com/5antoshernandez" target="_blank" rel="noreferrer">GitHub</a>
-              </p>
-            </div>
-          </div>
+        <EventSection id="host" title="Meet your organizers">
+          <OrganizerCard name="Santos Hernandez" role="Founder &amp; host" photo="/santos.jpg">
+            <p>
+              Santos is a founder and Lead Product Engineer building agentic AI systems.
+              Before this he was the founding product hire at ZBD, taking it from $0 to
+              $12M ARR and helping secure the EU&apos;s first MiCAR approval plus money
+              transmitter licenses across 26 states and D.C. He started Ship AI so
+              Phoenix builders have a room where you show the work.
+            </p>
+            <p className="host-links">
+              <a href="https://santos.lol" target="_blank" rel="noreferrer">santos.lol</a>
+              <a href="https://x.com/5antoshernandez" target="_blank" rel="noreferrer">X</a>
+              <a href="https://github.com/5antoshernandez" target="_blank" rel="noreferrer">GitHub</a>
+            </p>
+          </OrganizerCard>
+          <OrganizerCard name="Raj Shah" role="Co-organizer" photo="/raj.jpg">
+            <p>
+              Raj Shah is a Design Engineer working on turning brand guidelines into intelligent
+              systems. His design work has helped Series C-funded startups get acquired, and is
+              viewed by 3-6 million Verizon customers per month. He joined Ship AI to help builders
+              up-level their visual craft and build products, interfaces, and brands that are
+              impossible to ignore.
+            </p>
+          </OrganizerCard>
         </EventSection>
 
         <div className="ev-end" />

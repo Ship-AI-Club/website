@@ -1,6 +1,3 @@
-/* The About page: the articles. The values are ruled rows from
-   components/event-page.css; this file holds only the host's panel. */
-
 .ab-values {
   padding-top: 72px;
 }
@@ -11,6 +8,10 @@
   padding: 32px;
   background: var(--surface);
   border: 1px solid var(--hairline);
+}
+
+.ab-host + .ab-host {
+  margin-top: 24px;
 }
 
 .ab-host .host-body p {

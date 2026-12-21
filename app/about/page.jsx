@@ -112,6 +112,11 @@ export default function Page() {
               up-level their visual craft and build products, interfaces, and brands that are
               impossible to ignore.
             </p>
+            <p className="host-links">
+              <a href="https://www.rssdesign.org" target="_blank" rel="noreferrer">rssdesign.org</a>
+              <a href="https://x.com/RSSDesign69" target="_blank" rel="noreferrer">X</a>
+              <a href="https://github.com/RSSDesign9" target="_blank" rel="noreferrer">GitHub</a>
+            </p>
           </OrganizerCard>
         </EventSection>
 

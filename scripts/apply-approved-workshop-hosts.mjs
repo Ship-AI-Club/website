@@ -1,13 +1,15 @@
 // Explicit, build-only assignment approved by Santos on 2026-10-02 UTC.
 // No role grants, accounts, credentials, bookings or payments are created.
-import { neon } from '@neondatabase/serverless';
+import { createDb, isPlaceholderDatabaseUrl, shouldSkipDbBuildHooks } from '../lib/db.js';
 import { UPCOMING_WORKSHOPS } from '../lib/workshops.js';
 import { AI_ORGANIZATION_EVENT } from '../lib/ai-organization-event.js';
 import { resolveWorkshopMaterialAccess } from '../lib/workshop-material-access-policy.js';
 const approval='santos-all-18-raj-oct10-20261002';
-if(process.env.SHIPAI_APPROVED_HOST_ASSIGNMENT!==approval){console.log('Host assignments unchanged: no explicit build approval.');process.exit(0);}
-if(process.env.VERCEL!=='1'||process.env.VERCEL_ENV!=='production'||!process.env.DATABASE_URL||process.env.NEON_LOCAL_PROXY)throw Error('Approved assignment requires the existing Vercel production database.');
-const sql=neon(process.env.DATABASE_URL);
+if(process.env.SHIPAI_APPROVED_HOST_ASSIGNMENT!==approval||shouldSkipDbBuildHooks()){console.log('Host assignments unchanged: no explicit build approval.');process.exit(0);}
+const isProdEnv=(process.env.VERCEL==='1'&&process.env.VERCEL_ENV==='production')||process.env.NODE_ENV==='production';
+if(!isProdEnv||!process.env.DATABASE_URL||isPlaceholderDatabaseUrl(process.env.DATABASE_URL)||process.env.NEON_LOCAL_PROXY)throw Error('Approved assignment requires the production database.');
+const sql=createDb(process.env.DATABASE_URL);
+try {
 const santos='a4f16ea4-1faa-48e2-8217-8d497c66e4be',raj='5e64fe05-f818-4a96-a34c-4c25de77d48c';
 const slugs=['vibe-coding-gtm',...UPCOMING_WORKSHOPS.map(w=>w.slug),AI_ORGANIZATION_EVENT.slug];
 if(slugs.length!==18||new Set(slugs).size!==18)throw Error('Expected exactly the approved 18 workshops.');
@@ -52,3 +54,6 @@ for(const b of bookings){
  else {if(!result.allowed)throw Error('Existing paid booking did not satisfy verified entitlement.');paidChecked++;if(b.amount_paid===0)zeroChecked++;}
 }
 console.log(JSON.stringify({approvedAssignments:18,santosHostEntitlements:18,rajOctober10Host:true,realPaidBookingPoliciesChecked:paidChecked,realZeroAmountBookingPoliciesChecked:zeroChecked,realRefundedBookingPoliciesChecked:refundChecked,otherAttendeeMappings:'remain closed',verification:'Production database rows + server policy; HTTP session checks separate'}));
+} finally {
+ await sql.end();
+}

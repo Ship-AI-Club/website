@@ -5,9 +5,11 @@ const nextConfig = {
      matters, including Vercel, so the default stays ".next". */
   distDir: process.env.NEXT_DIST_DIR || ".next",
 
+  output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
+
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
 
-  serverExternalPackages: ["libfx"],
+  serverExternalPackages: ["libfx", "pg"],
 
   outputFileTracingIncludes: {
     "/api/workshops/*/materials/*": ["./workshop-kits/build-your-ai-organization/**/*", "./workshop-kits/vibe-coding-gtm/**/*"],

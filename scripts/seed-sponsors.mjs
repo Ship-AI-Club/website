@@ -13,13 +13,7 @@
    consistent to read. Change it when a real figure is agreed.
 ------------------------------------------------------------------ */
 
-import { neon, neonConfig } from "@neondatabase/serverless";
-
-if (process.env.NEON_LOCAL_PROXY) {
-  neonConfig.fetchEndpoint = process.env.NEON_LOCAL_PROXY;
-  neonConfig.useSecureWebSocket = false;
-  neonConfig.poolQueryViaFetch = true;
-}
+import { createDb, isPlaceholderDatabaseUrl } from "../lib/db.js";
 
 const SPONSORS = [
   {
@@ -77,36 +71,40 @@ const SPONSORS = [
 ];
 
 const url = process.env.DATABASE_URL;
-if (!url) {
+if (!url || isPlaceholderDatabaseUrl(url)) {
   console.error("DATABASE_URL is not set. See the README.");
   process.exit(1);
 }
 
-const sql = neon(url);
+const sql = createDb(url);
 
-for (const s of SPONSORS) {
-  const existing = await sql`select id from sponsorships where org = ${s.org}`;
+try {
+  for (const s of SPONSORS) {
+    const existing = await sql`select id from sponsorships where org = ${s.org}`;
 
-  if (existing.length) {
-    await sql`
-      update sponsorships set
-        tier = ${s.tier}, amount = ${s.amount}, website = ${s.website},
-        logo_url = ${s.logo_url}, items = ${s.items}, credit_name = ${s.credit_name},
-        sort = ${s.sort}, wordmark = ${Boolean(s.wordmark)}, status = 'confirmed', is_public = true, updated_at = now()
-      where id = ${existing[0].id}`;
-    console.log(`updated  ${s.org.padEnd(14)} ${s.tier}`);
-  } else {
-    await sql`
-      insert into sponsorships
-        (org, tier, amount, website, logo_url, items, credit_name, sort, wordmark, status, is_public)
-      values
-        (${s.org}, ${s.tier}, ${s.amount}, ${s.website}, ${s.logo_url}, ${s.items},
-         ${s.credit_name}, ${s.sort}, ${Boolean(s.wordmark)}, 'confirmed', true)`;
-    console.log(`inserted ${s.org.padEnd(14)} ${s.tier}`);
+    if (existing.length) {
+      await sql`
+        update sponsorships set
+          tier = ${s.tier}, amount = ${s.amount}, website = ${s.website},
+          logo_url = ${s.logo_url}, items = ${s.items}, credit_name = ${s.credit_name},
+          sort = ${s.sort}, wordmark = ${Boolean(s.wordmark)}, status = 'confirmed', is_public = true, updated_at = now()
+        where id = ${existing[0].id}`;
+      console.log(`updated  ${s.org.padEnd(14)} ${s.tier}`);
+    } else {
+      await sql`
+        insert into sponsorships
+          (org, tier, amount, website, logo_url, items, credit_name, sort, wordmark, status, is_public)
+        values
+          (${s.org}, ${s.tier}, ${s.amount}, ${s.website}, ${s.logo_url}, ${s.items},
+           ${s.credit_name}, ${s.sort}, ${Boolean(s.wordmark)}, 'confirmed', true)`;
+      console.log(`inserted ${s.org.padEnd(14)} ${s.tier}`);
+    }
   }
-}
 
-const rows = await sql`
-  select org, tier, status from sponsorships where is_public = true order by sort`;
-console.log("\nPublic wall:");
-for (const r of rows) console.log(`  ${r.tier.padEnd(9)} ${r.org} (${r.status})`);
+  const rows = await sql`
+    select org, tier, status from sponsorships where is_public = true order by sort`;
+  console.log("\nPublic wall:");
+  for (const r of rows) console.log(`  ${r.tier.padEnd(9)} ${r.org} (${r.status})`);
+} finally {
+  await sql.end();
+}

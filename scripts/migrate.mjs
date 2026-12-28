@@ -20,14 +20,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { neon, neonConfig } from "@neondatabase/serverless";
-
-/* Same local-proxy escape hatch as lib/db.js — see the comment there. */
-if (process.env.NEON_LOCAL_PROXY) {
-  neonConfig.fetchEndpoint = process.env.NEON_LOCAL_PROXY;
-  neonConfig.useSecureWebSocket = false;
-  neonConfig.poolQueryViaFetch = true;
-}
+import { createDb, isPlaceholderDatabaseUrl } from "../lib/db.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const schemaPath = join(here, "..", "lib", "schema.sql");
@@ -96,55 +89,58 @@ function statements(source) {
 
 async function main() {
   const url = process.env.DATABASE_URL;
-  if (!url) {
+  if (!url || isPlaceholderDatabaseUrl(url)) {
     console.error(
       "DATABASE_URL is not set.\n\n" +
-        "  1. Create a Neon Postgres store on the Vercel project (Storage → Create).\n" +
-        "  2. Run `vercel env pull .env.local`.\n" +
-        "  3. Run `npm run migrate` again.\n",
+        "  1. Set DATABASE_URL in your environment or .env.local.\n" +
+        "  2. Run `npm run migrate` again.\n",
     );
     process.exit(1);
   }
 
-  const sql = neon(url);
-  const source = await readFile(schemaPath, "utf8");
-  const list = statements(source);
+  const sql = createDb(url);
+  try {
+    const source = await readFile(schemaPath, "utf8");
+    const list = statements(source);
 
-  console.log(`Applying ${list.length} statements from lib/schema.sql …`);
+    console.log(`Applying ${list.length} statements from lib/schema.sql …`);
 
-  for (const [i, statement] of list.entries()) {
-    const label = statement.replace(/\s+/g, " ").slice(0, 68);
-    try {
-      await sql.query(statement);
-      console.log(`  ${String(i + 1).padStart(2, "0")}  ${label}`);
-    } catch (error) {
-      console.error(`\nFailed on statement ${i + 1}:\n${statement}\n\n${error.message}\n`);
-      process.exit(1);
+    for (const [i, statement] of list.entries()) {
+      const label = statement.replace(/\s+/g, " ").slice(0, 68);
+      try {
+        await sql.query(statement);
+        console.log(`  ${String(i + 1).padStart(2, "0")}  ${label}`);
+      } catch (error) {
+        console.error(`\nFailed on statement ${i + 1}:\n${statement}\n\n${error.message}\n`);
+        process.exit(1);
+      }
     }
-  }
 
-  const admin = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
-  if (admin) {
-    const rows = await sql`select id, is_admin from users where email = ${admin}`;
-    if (!rows.length) {
-      console.log(
-        `\nADMIN_EMAIL (${admin}) has no account yet — it gets the admin flag ` +
-          "automatically the first time it signs in.",
-      );
+    const admin = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+    if (admin) {
+      const rows = await sql`select id, is_admin from users where email = ${admin}`;
+      if (!rows.length) {
+        console.log(
+          `\nADMIN_EMAIL (${admin}) has no account yet — it gets the admin flag ` +
+            "automatically the first time it signs in.",
+        );
+      } else {
+        await sql`update users set is_admin = true where email = ${admin}`;
+        await sql`
+          insert into user_roles (user_id, role) values (${rows[0].id}, 'admin')
+          on conflict do nothing`;
+        console.log(`\nadmin: ${admin} confirmed as an administrator.`);
+      }
     } else {
-      await sql`update users set is_admin = true where email = ${admin}`;
-      await sql`
-        insert into user_roles (user_id, role) values (${rows[0].id}, 'admin')
-        on conflict do nothing`;
-      console.log(`\nadmin: ${admin} confirmed as an administrator.`);
+      console.log(
+        "\nADMIN_EMAIL isn't set. The first account to sign in becomes the admin.",
+      );
     }
-  } else {
-    console.log(
-      "\nADMIN_EMAIL isn't set. The first account to sign in becomes the admin.",
-    );
-  }
 
-  console.log("\nDone.");
+    console.log("\nDone.");
+  } finally {
+    await sql.end();
+  }
 }
 
 main().catch((error) => {

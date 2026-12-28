@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { neon } from '@neondatabase/serverless';
+import { createDb, isPlaceholderDatabaseUrl } from '../lib/db.js';
 import { allocateWorkshopSeat } from '../lib/workshop-allocation.js';
 import { safeNext, afterSignIn } from '../lib/nav.js';
 import { workshopPrice } from '../lib/vibe-gtm-workshop.js';
@@ -16,8 +16,8 @@ test('verified workshop accounts skip program onboarding and unsafe redirects st
  assert.equal(workshopPrice('2026-10-08T07:00:00Z').amount,999);
 });
 
-test('concurrent reservations enforce ten seats and one active seat per account',{skip:!process.env.DATABASE_URL},async()=>{
- const sql=neon(process.env.DATABASE_URL);
+test('concurrent reservations enforce ten seats and one active seat per account',{skip:!process.env.DATABASE_URL||isPlaceholderDatabaseUrl(process.env.DATABASE_URL)},async()=>{
+ const sql=createDb(process.env.DATABASE_URL);
  const schema='workshop_test_'+randomUUID().replaceAll('-','');
  // Isolated clones have the production constraints, but contain no real users or bookings.
  await sql.query(`create schema ${schema}`);
@@ -37,5 +37,8 @@ test('concurrent reservations enforce ten seats and one active seat per account'
   assert.equal(await allocateWorkshopSeat(q,'capacity',randomUUID(),49900),null,'clock alone must not release a Stripe seat');
   await sql.query(`update ${schema}.workshop_bookings set status='expired' where workshop='capacity' and seat=1`);
   assert.equal((await allocateWorkshopSeat(q,'capacity',randomUUID(),49900)).seat,1);
- } finally {await sql.query(`drop schema ${schema} cascade`);}
+ } finally {
+  await sql.query(`drop schema ${schema} cascade`);
+  await sql.end();
+ }
 });

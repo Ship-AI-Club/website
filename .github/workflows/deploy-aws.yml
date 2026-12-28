@@ -1,0 +1,261 @@
+# Automated PR Build/Smoke Gate -> Production AWS ECS Deployment for shipai.club
+# Authenticates via GitHub OIDC -> pushes ARM64 image to ECR `shipai-site` -> rolls out ECS `desic-prod-shipai-site`.
+
+name: Deploy to AWS ECS
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+  workflow_dispatch:
+    inputs:
+      force_prod_deploy:
+        description: "Allow deploying to prod even if desiredCount is currently 0"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPO: shipai-site
+  ECS_CLUSTER: desic-prod
+  ECS_SERVICE: desic-prod-shipai-site
+  CONTAINER_PORT: "3000"
+  HEALTH_PATH: /api/health
+  PROD_BASE_URL: https://shipai.club
+
+jobs:
+  pr_build_and_smoke:
+    name: PR Test, Build & Container Smoke Gate
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies & run unit tests
+        run: |
+          npm ci --no-audit --no-fund
+          node --experimental-vm-modules --test \
+            tests/auth.test.mjs \
+            tests/fx-showcase.test.mjs \
+            tests/hackathon-pitch.test.mjs \
+            tests/inbound-retention.test.mjs \
+            tests/pitch-brand.test.mjs \
+            tests/pitch-prefill.test.mjs \
+            tests/presentations.test.mjs \
+            tests/program-assessment.test.mjs \
+            tests/scoring.test.mjs \
+            tests/submission-deadline.test.mjs \
+            tests/submissions.test.mjs \
+            tests/team-membership.test.mjs \
+            tests/workshop-assessment.test.mjs \
+            tests/workshop-checkout-status.test.mjs \
+            tests/workshop-inventory.test.mjs \
+            tests/workshop-material-access.test.mjs \
+            tests/workshop-material-http.test.mjs \
+            tests/workshop-media.test.mjs \
+            tests/workshop-og-image.test.mjs \
+            tests/workshop-roi.test.mjs
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image (local smoke verification)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: shipai-site-smoke:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_MEDIA_CDN_URL=${{ vars.NEXT_PUBLIC_MEDIA_CDN_URL }}
+
+      - name: Boot container locally & verify GET /api/health
+        run: |
+          set -euo pipefail
+          docker run -d --name shipai-smoke \
+            -p "${{ env.CONTAINER_PORT }}:${{ env.CONTAINER_PORT }}" \
+            -e NODE_ENV=production \
+            -e PORT="${{ env.CONTAINER_PORT }}" \
+            -e HOSTNAME=0.0.0.0 \
+            shipai-site-smoke:local
+
+          cleanup() {
+            docker logs shipai-smoke 2>&1 | tail -n 40 || true
+            docker rm -f shipai-smoke >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          URL="http://127.0.0.1:${{ env.CONTAINER_PORT }}${{ env.HEALTH_PATH }}"
+          for i in $(seq 1 30); do
+            CODE=$(curl -sS -o /tmp/health.json -w "%{http_code}" "$URL" || echo "000")
+            if [ "$CODE" = "200" ]; then
+              echo "Container smoke check PASSED: GET ${{ env.HEALTH_PATH }} -> HTTP 200"
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Container smoke check FAILED (last HTTP=$CODE)"
+          exit 1
+
+  deploy:
+    name: Build ARM64 & Deploy to ECS
+    needs: pr_build_and_smoke
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (needs.pr_build_and_smoke.result == 'success' || needs.pr_build_and_smoke.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: prod
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC (keyless)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN || secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Check if immutable ARM64 image for this SHA already exists
+        id: check-image
+        run: |
+          if aws ecr describe-images \
+            --repository-name "${{ env.ECR_REPO }}" \
+            --image-ids "imageTag=${{ github.sha }}" >/dev/null 2>&1; then
+            DIGEST=$(aws ecr describe-images \
+              --repository-name "${{ env.ECR_REPO }}" \
+              --image-ids "imageTag=${{ github.sha }}" \
+              --query 'imageDetails[0].imageDigest' --output text)
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "image=${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPO }}@${DIGEST}" >> "$GITHUB_OUTPUT"
+            echo "Reusing existing ECR image digest: $DIGEST"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up QEMU for ARM64 builds
+        if: steps.check-image.outputs.exists != 'true'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Set up Docker Buildx
+        if: steps.check-image.outputs.exists != 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push ARM64 image to ECR
+        if: steps.check-image.outputs.exists != 'true'
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPO }}:${{ github.sha }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPO }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_MEDIA_CDN_URL=${{ vars.NEXT_PUBLIC_MEDIA_CDN_URL }}
+
+      - name: Resolve immutable image URI
+        id: image
+        run: |
+          if [ "${{ steps.check-image.outputs.exists }}" = "true" ]; then
+            echo "uri=${{ steps.check-image.outputs.image }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "uri=${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPO }}@${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check whether ECS service is active (cutover guard)
+        id: active
+        run: |
+          DESIRED=$(aws ecs describe-services \
+            --cluster "${{ env.ECS_CLUSTER }}" \
+            --services "${{ env.ECS_SERVICE }}" \
+            --query 'services[0].desiredCount' --output text 2>/dev/null || echo "0")
+          echo "Current ECS desiredCount for ${{ env.ECS_SERVICE }}: ${DESIRED}"
+          if [ "${DESIRED}" = "0" ] && [ "${{ inputs.force_prod_deploy }}" != "true" ]; then
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            echo "ECS service desiredCount is 0 (pre-cutover); image pushed to ECR, skipping rollout."
+          else
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Render updated ECS task definition (preserving SSM_ENV_PATH)
+        if: steps.active.outputs.should_deploy == 'true'
+        id: task-def
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition "${{ env.ECS_SERVICE }}" \
+            --query 'taskDefinition' > task-def-raw.json
+
+          jq --arg IMAGE "${{ steps.image.outputs.uri }}" \
+             --arg SHA "${{ github.sha }}" \
+             --arg REGION "${{ vars.AWS_REGION || env.AWS_REGION }}" \
+             'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
+              | .containerDefinitions[0].image = $IMAGE
+              | .containerDefinitions[0].environment = (
+                  (.containerDefinitions[0].environment // [] | map(select(.name != "GIT_COMMIT_SHA" and .name != "AWS_REGION")))
+                  + [
+                      {name: "GIT_COMMIT_SHA", value: $SHA},
+                      {name: "AWS_REGION", value: $REGION}
+                    ]
+                )' task-def-raw.json > task-def-new.json
+
+          NEW_ARN=$(aws ecs register-task-definition \
+            --cli-input-json file://task-def-new.json \
+            --query 'taskDefinition.taskDefinitionArn' --output text)
+          echo "arn=$NEW_ARN" >> "$GITHUB_OUTPUT"
+
+      - name: Roll out to ECS (with circuit-breaker rollback)
+        if: steps.active.outputs.should_deploy == 'true'
+        run: |
+          aws ecs update-service \
+            --cluster "${{ env.ECS_CLUSTER }}" \
+            --service "${{ env.ECS_SERVICE }}" \
+            --task-definition "${{ steps.task-def.outputs.arn }}" \
+            --force-new-deployment >/dev/null
+
+          echo "Waiting for ECS service stability..."
+          aws ecs wait services-stable \
+            --cluster "${{ env.ECS_CLUSTER }}" \
+            --services "${{ env.ECS_SERVICE }}"
+
+      - name: Verify live health endpoint
+        if: steps.active.outputs.should_deploy == 'true'
+        run: |
+          BASE_URL="${{ vars.PROD_BASE_URL || env.PROD_BASE_URL }}"
+          URL="${BASE_URL}${{ env.HEALTH_PATH }}"
+          echo "Checking $URL ..."
+          curl -fsSL --retry 5 --retry-delay 5 "$URL"
+          echo "Live health check PASSED: $URL"

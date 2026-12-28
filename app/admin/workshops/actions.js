@@ -1,6 +1,6 @@
 "use server";
 import { COVER_TYPES, validCoverBytes } from "../../../lib/workshop-media-validation";
-import { put } from "@vercel/blob";
+import { putPublicObject } from "../../../lib/storage";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "../../../lib/auth";
 import { sql } from "../../../lib/db";
@@ -23,7 +23,10 @@ export async function saveWorkshopMedia(previous, form) {
     const existing = await sql`select cover_url from workshop_media where slug = ${slug}`;
     let cover = form.get("resetCover") ? "" : existing[0]?.cover_url || "";
     if (file?.size) {
-      const blob = await put(`workshops/${slug}/cover.${types[file.type]}`, file, { access: "public", addRandomSuffix: true });
+      const blob = await putPublicObject(`workshops/${slug}/cover.${types[file.type]}`, file, {
+        contentType: file.type,
+        addRandomSuffix: true,
+      });
       cover = blob.url;
     }
     await sql`insert into workshop_media (slug, cover_url, facilitator_ids) values (${slug}, ${cover}, ${ids}::uuid[]) on conflict (slug) do update set cover_url = excluded.cover_url, facilitator_ids = excluded.facilitator_ids, updated_at = now()`;

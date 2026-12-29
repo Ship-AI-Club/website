@@ -365,6 +365,7 @@ create table if not exists inbound_emails (
   attachments  jsonb not null default '[]',
   has_body     boolean not null default false,
   spam         boolean not null default false,
+  s3_key       text not null default '',
   read_at      timestamptz,
   replied_at   timestamptz,
   archived_at  timestamptz,
@@ -373,6 +374,7 @@ create table if not exists inbound_emails (
 );
 create index if not exists inbound_emails_received_idx on inbound_emails (received_at desc);
 create index if not exists inbound_emails_unread_idx on inbound_emails (read_at) where read_at is null;
+alter table inbound_emails add column if not exists s3_key text not null default '';
 
 /* ---------- invites ---------- */
 

@@ -15,6 +15,8 @@
 
 import { createDb, isPlaceholderDatabaseUrl } from "../lib/db.js";
 
+const MEDIA_CDN_URL = (process.env.NEXT_PUBLIC_MEDIA_CDN_URL || "https://media.shipaistudio.com").replace(/\/+$/, "");
+
 const SPONSORS = [
   {
     org: "Workuity",
@@ -52,7 +54,7 @@ const SPONSORS = [
     tier: "gold",
     amount: 5000,
     website: "https://bellboi.ai/",
-    logo_url: "https://nhns5q7vlweke0ar.public.blob.vercel-storage.com/sponsors/bell-boi-2ogpPd9ReXIXh7s0vqYH430wT5e7r7.svg",
+    logo_url: `${MEDIA_CDN_URL}/sponsors/bell-boi-2ogpPd9ReXIXh7s0vqYH430wT5e7r7.svg`,
     items: "Gold sponsorship.",
     credit_name: "Bell Boi",
     wordmark: true,

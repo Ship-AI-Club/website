@@ -1,22 +1,20 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { upload } from "@vercel/blob/client";
 
 import { AVATAR_TYPES, MAX_AVATAR_BYTES, uploadPath } from "../lib/accounts";
 
 /* ------------------------------------------------------------------
    Avatars, company logos and team logos.
 
-   The file goes straight from the browser to Vercel Blob through a
-   token minted by /api/uploads, so a photo off a phone never passes
-   through a serverless function and the 4.5 MB body limit never
-   applies. The route records the resulting URL itself, which is why
-   there is no hidden field here carrying one — a URL posted by the
-   client would be a URL the client could invent.
+   The file posts as multipart/form-data to /api/uploads, which checks
+   the session, path ownership, MIME type, and size, uploads to Amazon
+   S3 (or Vercel Blob fallback), and records the resulting URL itself
+   in Postgres — there is no hidden field here carrying one, because a
+   URL posted by the client would be a URL the client could invent.
 
    Size and type are checked here for a fast, clear message, and
-   again on the token route because this check is a convenience, not
+   again on the upload route because this check is a convenience, not
    a control.
 ------------------------------------------------------------------ */
 
@@ -62,10 +60,18 @@ export default function ImageUpload({
 
     setBusy(true);
     try {
-      const blob = await upload(uploadPath({ kind, ownerId, fileName: file.name }), file, {
-        access: "public",
-        handleUploadUrl: "/api/uploads",
+      const form = new FormData();
+      form.append("pathname", uploadPath({ kind, ownerId, fileName: file.name }));
+      form.append("file", file);
+
+      const response = await fetch("/api/uploads", {
+        method: "POST",
+        body: form,
       });
+      const blob = await response.json().catch(() => ({}));
+      if (!response.ok || !blob.url) {
+        throw new Error(blob?.error || "That upload didn't go through. Try again.");
+      }
       setUrl(blob.url);
     } catch (err) {
       setError(err?.message || "That upload didn't go through. Try again.");

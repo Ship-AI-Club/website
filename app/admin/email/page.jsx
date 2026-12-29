@@ -2,10 +2,11 @@ import { AlertTriangle, Inbox, Send } from "lucide-react";
 
 import { requireAdmin } from "../../../lib/auth";
 import { sql } from "../../../lib/db";
-import { INBOX_ADDRESSES, inboundReadConfigured } from "../../../lib/inbound";
+import { INBOX_ADDRESSES, inboundReadConfigured, inboundS3Configured } from "../../../lib/inbound";
 import { canFetchInboundBody, INBOUND_RETENTION_DAYS } from "../../../lib/inbound-retention.js";
+import { sesWebhookConfigured } from "../../../lib/ses-sns.js";
 import { webhookConfigured } from "../../../lib/webhook";
-import { mailConfigured, FROM, INBOX } from "../../../lib/email";
+import { emailProvider, mailConfigured, FROM, INBOX } from "../../../lib/email";
 import { ArchiveForm, BackfillForm, ReadForm, ReplyForm } from "./email-forms";
 
 export const dynamic = "force-dynamic";
@@ -70,8 +71,12 @@ export default async function Page() {
 
   const counts = stats[0];
   const now = Date.now();
-  const missingBodies = inbound.filter((m) => !m.has_body && canFetchInboundBody(m.received_at, now)).length;
-  const expiredBodies = inbound.filter((m) => !m.has_body && !canFetchInboundBody(m.received_at, now)).length;
+  const provider = emailProvider();
+  const usingSes = provider === "ses";
+  const hasWebhook = usingSes ? sesWebhookConfigured() || webhookConfigured() : webhookConfigured();
+  const isRetryable = (m) => Boolean(m.s3_key) || canFetchInboundBody(m.received_at, now);
+  const missingBodies = inbound.filter((m) => !m.has_body && isRetryable(m)).length;
+  const expiredBodies = inbound.filter((m) => !m.has_body && !isRetryable(m)).length;
 
   return (
     <>
@@ -85,7 +90,7 @@ export default async function Page() {
         </p>
       </div>
 
-      {!webhookConfigured() && (
+      {!hasWebhook && (
         <p className="ac-error">
           <AlertTriangle
             size={15}
@@ -93,13 +98,14 @@ export default async function Page() {
             aria-hidden="true"
             style={{ verticalAlign: "-2px", marginRight: ".5rem" }}
           />
-          RESEND_WEBHOOK_SECRET isn&apos;t set, so the webhook endpoint refuses every delivery.
-          Nothing below will update until it is.
+          {usingSes
+            ? "SES_SNS_TOPIC_ARN (or SES_INBOUND_BUCKET) isn't set, so the SES SNS webhook refuses deliveries. Nothing below will update until it is."
+            : "RESEND_WEBHOOK_SECRET isn't set, so the webhook endpoint refuses every delivery. Nothing below will update until it is."}
         </p>
       )}
       {!mailConfigured() && (
         <p className="ac-note">
-          RESEND_API_KEY isn&apos;t set on this environment — mail is logged to the server
+          Email delivery is disabled on this environment — mail is logged to the server
           console instead of sent.
         </p>
       )}
@@ -157,15 +163,16 @@ export default async function Page() {
 
         {!inboundReadConfigured() && (
           <p className="ac-note">
-            RESEND_READ_API_KEY isn&apos;t set, so message bodies can&apos;t be fetched — you
-            will see who wrote and about what, but not what they said.
+            {usingSes
+              ? "SES_INBOUND_BUCKET isn't set, so message bodies can't be read from S3 — you will see who wrote and about what, but not what they said."
+              : "RESEND_READ_API_KEY isn't set, so message bodies can't be fetched — you will see who wrote and about what, but not what they said."}
           </p>
         )}
         {missingBodies > 0 && inboundReadConfigured() && (
           <>
             <p className="ac-note">
               {missingBodies} message{missingBodies === 1 ? "" : "s"} arrived without a body —
-              usually a hiccup fetching it right after delivery.
+              usually a hiccup {inboundS3Configured() ? "reading it from S3" : "fetching it"} right after delivery.
             </p>
             <BackfillForm />
           </>
@@ -212,7 +219,7 @@ export default async function Page() {
                   <dd>
                     {mail.has_body
                       ? mail.body_text || "(no plain-text part)"
-                      : canFetchInboundBody(mail.received_at, now)
+                      : isRetryable(mail)
                         ? "Body not fetched."
                         : "Body unavailable — the provider's retention window has expired."}
                   </dd>

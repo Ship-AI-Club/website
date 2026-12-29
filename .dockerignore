@@ -1,0 +1,17 @@
+.git
+.github
+.next
+.next-*
+.vercel
+.preview
+.claude
+node_modules
+.env
+.env.*
+npm-debug.log*
+*.log
+docs
+tests
+README.md
+docker-compose*.yml
+.DS_Store

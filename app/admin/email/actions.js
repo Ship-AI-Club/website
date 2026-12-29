@@ -48,7 +48,7 @@ export async function replyAction(prev, formData) {
     from: mail.to_addrs?.[0],
   });
 
-  if (!sent.ok) return { error: "Resend wouldn't take it. Try again in a moment." };
+  if (!sent.ok) return { error: "Email delivery failed. Try again in a moment." };
 
   await sql`update inbound_emails set replied_at = now(), read_at = coalesce(read_at, now()) where id = ${id}`;
   await audit(admin.id, "reply-inbound", id, { to: address });
